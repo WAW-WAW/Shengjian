@@ -4,11 +4,10 @@ from contextlib import closing
 from hashlib import sha256
 import json
 from pathlib import Path
-import subprocess
 import sys
 
-from cpu_service import LocalSpeech, MAX_REFERENCE_TEXT, ReferenceProcess, SpeechError, read_reference
-from m5_local import CONTROL
+from speech_service import LocalSpeech, MAX_REFERENCE_TEXT, ReferenceProcess, SpeechError, read_reference
+from audio_reference import CONTROL
 
 
 def character_edits(target, heard):
@@ -33,8 +32,15 @@ class GpuSpeech(LocalSpeech):
         from speech_model import SpeechModel
         import torch
         torch.set_num_threads(2)
-        tag = subprocess.check_output(["nvidia-smi","--id=0","--query-gpu=uuid,driver_version",
-                                       "--format=csv,noheader"],text=True,timeout=10).strip()
+        if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported(including_emulation=False):
+            raise RuntimeError("本机未检测到支持 BF16 的 NVIDIA 显卡。")
+        import ctypes
+        driver = ctypes.c_int()
+        cuda = ctypes.WinDLL("nvcuda.dll", winmode=0x800)  # system32
+        if cuda.cuDriverGetVersion(ctypes.byref(driver)) != 0:
+            raise RuntimeError("无法读取 NVIDIA 驱动版本。")
+        props = torch.cuda.get_device_properties(0)
+        tag = f"{props.uuid},{driver.value},{torch.version.cuda}"
         model_index = Path(config["work_root"])/"model-index"
         self.acoustic_cache = None
         self.pack_unavailable = False
@@ -129,7 +135,7 @@ class GpuSpeech(LocalSpeech):
 
     def prepare_reference(self, payload):
         import numpy as np
-        from m5_local import decode_reference
+        from audio_reference import decode_reference
         from reference_cache import FIELDS, validate
         phase = payload.get("phase")
         raw = read_reference(self.voices_root, payload.get("ref_audio"))

@@ -1,6 +1,5 @@
-"""Authenticated local HTTP worker for the existing Windows CPU speech model."""
+"""Authenticated local HTTP worker for the native Windows GPU speech model."""
 from argparse import ArgumentParser
-from collections import OrderedDict
 from contextlib import contextmanager
 import ctypes
 from ctypes import wintypes
@@ -23,7 +22,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from m5_local import CONTROL, MAX_REFERENCE_BYTES, REFERENCE_CACHE, decode_reference, load_model
+from audio_reference import CONTROL, MAX_REFERENCE_BYTES, REFERENCE_CACHE, decode_reference
 
 
 ENDPOINT = "/v1/audio/speech"
@@ -113,16 +112,6 @@ def read_reference(root, value):
 class LocalSpeech:
     """All model calls share one worker. Each connection serves one operation."""
 
-    def __init__(self, config, config_path):
-        voice_root = Path(config["voices_root"])
-        if not voice_root.is_absolute():
-            raise ValueError("The managed voice library needs an absolute path")
-        self.voices_root = voice_root.resolve()
-        self.model = load_model(config)
-        self.asr = ReferenceProcess(config_path)
-        self.references = OrderedDict()
-        self.outcomes = OrderedDict()
-
     def reference(self, payload):
         raw = read_reference(self.voices_root, payload.get("ref_audio"))
         return self.reference_from_bytes(raw, payload)
@@ -159,29 +148,6 @@ class LocalSpeech:
         if len(self.references) > REFERENCE_CACHE:
             self.references.popitem(last=False)
         return value
-
-    def render(self, payload):
-        value = payload.get("input")
-        count = sum(character.isalnum() for character in value) if isinstance(value, str) else 0
-        if not 1 <= count <= 40 or len(value) > 256 or CONTROL.search(value):
-            raise SpeechError("离线模式每段接受最多 40 字的普通话。")
-        seed = payload.get("seed", 1234)
-        if type(seed) is not int or not 0 <= seed < 2**64:
-            raise SpeechError("生成设置无效。")
-        wav, transcript = self.reference(payload)
-        max_frames = min(220, max(42, count * 4 + 24))
-        for take in range(2):
-            audio = self.model.infer(value, wav, transcript, lang="Chinese",
-                                     seed=seed + take, max_frames=max_frames)
-            if self.model.stats.get("eos") is True:
-                break
-        if not 0 < audio.size <= 24000 * 18 or not np.isfinite(audio).all():
-            raise SpeechError("离线模型没有生成有效音频，请检查参考录音。")
-        peak = float(np.max(np.abs(audio)))
-        if peak > .89125:
-            audio = audio * (.89125 / peak)
-        pcm = np.rint(audio * 32768).astype("<i2").tobytes()
-        return pcm, ("stop" if self.model.stats.get("eos") is True else "length")
 
     def remember(self, request_id, reason, samples):
         self.outcomes[request_id] = {
@@ -288,25 +254,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json_reply(404, {"error": "Unknown endpoint."})
             return
         request_id = uuid4().hex
-        if hasattr(self.server.speech, "render_stream"):
-            self.stream_speech(request_id)
-            return
-        try:
-            pcm, reason = self.server.speech.render(self.read_payload())
-        except SpeechError as exc:
-            self.server.speech.remember(request_id, "error", 0)
-            self.json_reply(422, {"error": str(exc)})
-            return
-        except Exception as exc:
-            self.server.speech.remember(request_id, "error", 0)
-            print("Offline speech generation failed:", type(exc).__name__, flush=True)
-            self.json_reply(500, {"error": "离线模型合成失败。请重试或检查参考录音。"})
-            return
-        self.server.speech.remember(request_id, reason, len(pcm) // 2)
-        self.reply(200, pcm, "audio/pcm", {
-            "X-Sample-Rate": 24000, "X-Channels": 1, "X-Bit-Depth": 16,
-            "X-SGLang-Omni-Speech-Id": request_id, "X-Request-Id": request_id,
-        })
+        self.stream_speech(request_id)
 
     def stream_speech(self, request_id):
         speech = self.server.speech
@@ -340,8 +288,11 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             print("Native synthesis failed:",type(exc).__name__,flush=True)
             if not sent_headers:
-                self.json_reply(422 if isinstance(exc,SpeechError) else 500,
-                                {"error": str(exc) if isinstance(exc,SpeechError) else "本机 GPU 合成失败。可重试。"})
+                if type(exc).__name__ == "OutOfMemoryError":
+                    self.json_reply(422, {"error": "GPU 显存不足，合成已停止。请释放显存后再试。"})
+                else:
+                    self.json_reply(422 if isinstance(exc,SpeechError) else 500,
+                                    {"error": str(exc) if isinstance(exc,SpeechError) else "本机 GPU 合成失败。可重试。"})
             self.close_connection = True
         finally:
             if iterator is not None:
@@ -399,7 +350,7 @@ def main(session, config):
     config = config.resolve(strict=True)
     if config.parent != session or not session.is_dir():
         raise ValueError("Expected a session-owned worker configuration")
-    secret = os.environ.pop("SHENGJIAN_CPU_WORKER_KEY", "")
+    secret = os.environ.pop("SHENGJIAN_WORKER_KEY", "")
     if len(secret) < 32 or not secret.isascii():
         raise ValueError("Worker key is absent or invalid")
     started = perf_counter()
@@ -407,11 +358,10 @@ def main(session, config):
         settings = json.loads(config.read_bytes())
         launcher_pid = os.getppid()
         with watch_owners(launcher_pid, settings.get("owner_pid")) as alive:
-            if settings.get("backend") == "windows-cosy":
-                from gpu_speech import GpuSpeech
-                speech = GpuSpeech(settings,config)
-            else:
-                speech = LocalSpeech(settings, config)
+            if settings.get("backend") != "windows-cosy":
+                raise ValueError("A native GPU speech configuration is required")
+            from gpu_speech import GpuSpeech
+            speech = GpuSpeech(settings, config)
             try:
                 if not alive():
                     return
@@ -443,7 +393,7 @@ def main(session, config):
 
 
 if __name__ == "__main__":
-    sys.modules.setdefault("cpu_service",sys.modules[__name__])
+    sys.modules.setdefault("speech_service",sys.modules[__name__])
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--session", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)

@@ -1,4 +1,4 @@
-"""Workstation adapter for the optional, already installed native CPU voice worker."""
+"""Manage the local Windows GPU speech worker."""
 from contextlib import closing
 from http.client import HTTPConnection
 import json
@@ -38,21 +38,23 @@ class WorkerConnection(HTTPConnection):
         return response
 
 
-class CpuEngine:
+class GpuEngine:
     can_unload = True
     can_preview_transcript = True
-    engine_name = "本机 CPU"
-    session_prefix = "cpu-"
+    engine_name = "Windows 原生 GPU"
+    session_prefix = "gpu-"
+    native_gpu = True
+    pack_status = "off"
     voice_path = staticmethod(str)
 
     def __init__(self, config, data_root, settings, save_settings):
         self.config = dict(config, voices_root=str(Path(data_root)/"voices"))
         self.work_root = Path(self.config["work_root"])
         self.python = Path(self.config["python"])
-        self.worker = Path(__file__).parent/"cpu_service.py"
+        self.worker = Path(__file__).parent/"speech_service.py"
         if not (self.python.is_file() and self.worker.is_file() and self.work_root.is_dir()):
             raise ValueError(f"{self.engine_name} 引擎文件不完整。请检查声间的安装位置。")
-        self.warm_on_open = settings.get("warm_on_open") is True
+        self.warm_on_open = settings.get("warm_on_open", True) is True
         minutes = settings.get("idle_minutes")
         self.idle_minutes = minutes if type(minutes) is int and minutes in (0,5,15,30) else 15
         self.settings = settings
@@ -135,15 +137,12 @@ class CpuEngine:
         config_path = folder/"config.json"
         try:
             launch_config = dict(self.config,owner_pid=os.getpid())
-            if getattr(self, "native_gpu", False):
-                launch_config["use_acoustic_pack"] = self._pack_for_start
+            launch_config["use_acoustic_pack"] = self._pack_for_start
             config_path.write_text(json.dumps(launch_config,ensure_ascii=False),"utf8")
-            env = dict(os.environ,SHENGJIAN_CPU_WORKER_KEY=self.key,
+            env = dict(os.environ,SHENGJIAN_WORKER_KEY=self.key,
                        HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",
                        PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1",
                        TEMP=str(folder),TMP=str(folder))
-            if self.config.get("backend") != "windows-cosy":
-                env.update(SHENGJIAN_GPU_DISABLE="1", CUDA_VISIBLE_DEVICES="")
             if os.name == "nt":
                 windows = Path(os.environ.get("SystemRoot") or os.environ["WINDIR"])
                 env["PATH"] = os.pathsep.join(map(str, (self.python.parent, windows / "System32", windows)))
@@ -182,7 +181,7 @@ class CpuEngine:
             receipt = json.loads(ready.read_bytes())
             port = receipt.get("port")
             if receipt.get("status") == "error":
-                reasons = {"gpu":"未检测到支持 BF16 的 NVIDIA 显卡。请检查显卡驱动或使用 CPU 入口。",
+                reasons = {"gpu":"未检测到支持 BF16 的 NVIDIA 显卡。请检查 NVIDIA 驱动和显卡。",
                            "memory":"可用内存或显存不足。释放其他任务后可重试。",
                            "component":"未找到所需运行组件。请检查安装目录和驱动。"}
                 raise ValueError(reasons.get(receipt.get("reason"),f"{self.engine_name} 引擎未能加载。可点击重试。"))
@@ -198,8 +197,7 @@ class CpuEngine:
             with self.lock:
                 if not self.stop_signal.is_set():
                     self.port = port
-                    if getattr(self,"native_gpu",False):
-                        self.pack_status = receipt.get("acoustic_pack","off")
+                    self.pack_status = receipt.get("acoustic_pack","off")
                     self.state = ("ready",f"{self.engine_name} 已就绪。可连续生成。",1000*(monotonic()-started))
 
     def _shutdown(self, proc):
@@ -216,13 +214,6 @@ class CpuEngine:
         if proc.poll() is None:
             proc.terminate()
             proc.wait(timeout=8)
-
-
-class GpuEngine(CpuEngine):
-    engine_name = "Windows 原生 GPU"
-    session_prefix = "gpu-"
-    native_gpu = True
-    pack_status = "off"
 
     def clear_reference_cache(self):
         with self.lock:

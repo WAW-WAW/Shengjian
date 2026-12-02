@@ -14,6 +14,8 @@ from .studio_media import EXPORTS, ExportError, MediaBusy
 from . import studio_storage
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
+          "/guide.html": ("guide.html", "text/html; charset=utf-8"),
+          "/guide.css": ("guide.css", "text/css; charset=utf-8"),
           "/appearance.js": ("appearance.js", "text/javascript; charset=utf-8"),
           "/studio.css": ("studio.css", "text/css; charset=utf-8"),
           "/studio-motion.js": ("studio-motion.js", "text/javascript; charset=utf-8"),
@@ -298,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/storage/"):
                 self.send_json(503, {"error": "清理尚未确认完成。请关闭使用相关文件的程序，查看资料目录后重试。"})
             elif self.server.studio.engine.status()[0] == "unconfigured":
-                self.send_json(503, {"error": "请按 README 准备所选引擎的模型，然后重新打开工作台。"})
+                self.send_json(503, {"error": "请重新打开声间启动器，自动检查模型和显卡。"})
             else:
                 self.send_json(503, {"error": "本机服务暂时无法完成操作，请检查模型状态或重试。"})
 

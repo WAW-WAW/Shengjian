@@ -1,9 +1,10 @@
-"""Start the local Windows workbench. Model installation is an explicit, separate step."""
+"""Local Windows workbench for the native two-step CosyVoice GPU engine."""
 import argparse
 from contextlib import ExitStack
 import hashlib
 import json
 import os
+import signal
 from pathlib import Path
 import shutil
 import sys
@@ -37,56 +38,44 @@ class MissingModel:
 
 
 def engine_for(args, data, work):
-    from cpu_engine import CpuEngine, GpuEngine
     from importlib.util import find_spec
-    import sysconfig
+    from gpu_engine import GpuEngine
+    from gpu_voice_cache import GpuVoiceCache
 
     models = args.models.resolve()
     settings = data / "model-link.json"
     record = json.loads(settings.read_text("utf8")) if settings.is_file() else {}
     if not isinstance(record, dict):
         raise ValueError("本地偏好设置无法读取。")
-    deps = Path(sysconfig.get_path("purelib"))
-    whisper = find_spec("whisper")
-    support = Path(whisper.origin).parent.parent if whisper and whisper.origin else deps
-    config = dict(python=sys.executable, work_root=str(work), m5_runtime=str(models / "m5"),
-                  tokenizers_root=str(deps), whisper_support=str(support),
-                  whisper_model=str(models / "whisper/small.pt"),
-                  whisper_tokenizer=str(models / "whisper/tokenizer.json"), threads=4, whisper_threads=3)
+    code = ROOT / "runtime/windows-cosy"
+    folder = models / "cosy"
+    required = [folder / name for name in (
+        "ar.safetensors", "flow.safetensors", "hift.pt", "cosyvoice3.yaml", "campplus.onnx",
+        "speech_tokenizer_v3.onnx", "CosyVoice-BlankEN/config.json", "CosyVoice-BlankEN/vocab.json",
+        "CosyVoice-BlankEN/merges.txt")]
     asr = [models / "whisper/small.pt", models / "whisper/tokenizer.json"]
-    if args.engine == "gpu":
-        code = ROOT / "runtime/windows-cosy"
-        folder = models / "cosy"
-        required = [folder / name for name in (
-            "ar.safetensors", "flow.safetensors", "hift.pt", "cosyvoice3.yaml", "campplus.onnx",
-            "speech_tokenizer_v3.onnx", "CosyVoice-BlankEN/config.json", "CosyVoice-BlankEN/vocab.json",
-            "CosyVoice-BlankEN/merges.txt")]
-        config.update(backend="windows-cosy", cosy_runtime=str(code), cosy_model=str(folder))
-        engine_type = GpuEngine
-    else:
-        required = [models / "m5/infer_onnx.py"] + [models / "m5/model" / name for name in (
-            "manifest.json", "tokenizer.json", "audio_embeddings.npy", "text_embeddings.npy", "backbone.onnx",
-            "depth_frame.onnx", "codec_encoder.onnx", "codec_cached.json", "codec_decoder_cached.onnx")]
-        engine_type = CpuEngine
     if not all(file.is_file() for file in required + asr):
-        label = "GPU" if args.engine == "gpu" else "CPU"
-        return MissingModel(f"{label} 模型待安装。请运行 python tools/prepare_models.py --engine {args.engine}，然后重开工作台。"), None
-    # Invalidate saved retakes after a model or inference implementation changes.
-    sources = required + asr + sorted((ROOT / "app").rglob("*.py"))
-    if args.engine == "gpu":
-        sources += sorted(code.rglob("*.py")) + [code / "acoustic-layout.json", code / "cosy_special_tokens.json"]
+        return MissingModel("模型文件尚未准备好。请双击 Shengjian.exe 自动准备。"), None
+    whisper = find_spec("whisper")
+    if not whisper or not whisper.origin:
+        return MissingModel("参考录音识别组件缺失。请重新打开 Shengjian.exe 修复依赖。"), None
+    config = dict(python=sys.executable, work_root=str(work), backend="windows-cosy",
+                  cosy_runtime=str(code), cosy_model=str(folder), whisper_threads=3,
+                  whisper_support=str(Path(whisper.origin).parent.parent),
+                  whisper_model=str(asr[0]), whisper_tokenizer=str(asr[1]))
+    sources = required + asr + sorted((ROOT / "app").rglob("*.py")) + sorted(code.rglob("*.py"))
+    sources += [code / "acoustic-layout.json", code / "cosy_special_tokens.json"]
     signature = [(str(f), f.stat().st_size, f.stat().st_mtime_ns) for f in sources]
     config["model_revision"] = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
-    engine = engine_type(config, data, record, lambda updated: write_link(settings, updated))
-    if args.engine == "gpu":
-        from gpu_voice_cache import GpuVoiceCache
-        return engine, GpuVoiceCache(engine)
-    return engine, None
+    engine = GpuEngine(config, data, record, lambda updated: write_link(settings, updated))
+    return engine, GpuVoiceCache(engine)
 
 
 def main():
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, signal.default_int_handler)
     parser = argparse.ArgumentParser(description="声间 · Windows 本地声音工作室")
-    parser.add_argument("--engine", choices=("cpu", "gpu"), default="gpu")
+    parser.add_argument("--engine", choices=("gpu",), default="gpu")
     parser.add_argument("--models", type=Path, default=ROOT / "models")
     parser.add_argument("--data-dir", type=Path, default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Shengjian-Open" / "Studio")
     parser.add_argument("--port", type=int, default=17880)
@@ -103,6 +92,8 @@ def main():
         stack.callback(lambda: session.cleanup())
         work = Path(session.name)
         engine, cache = engine_for(args, data, work)
+        if isinstance(engine, MissingModel):
+            raise SystemExit(engine.message)
         app = Studio(data, engine, cache)
         stack.callback(app.close)
         def reset_worker():
@@ -118,7 +109,11 @@ def main():
                 app.media = StudioMedia(Path(ffmpeg), work)
         app.forget_core = reset_worker
         app.clear_worker = reset_worker
-        ffmpeg = shutil.which("ffmpeg")
+        try:
+            from imageio_ffmpeg import get_ffmpeg_exe
+            ffmpeg = get_ffmpeg_exe()
+        except (ImportError, RuntimeError):
+            ffmpeg = shutil.which("ffmpeg")
         app.media = StudioMedia(Path(ffmpeg), work) if ffmpeg else None
         server.studio = app
         if getattr(engine, "warm_on_open", False):

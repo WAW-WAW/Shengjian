@@ -46,7 +46,11 @@ class CleanCheckout(unittest.TestCase):
                 state = json.loads(request("/api/state"))
                 self.assertEqual((state["voices"], state["jobs"], state["engine"]), ([], [], "unconfigured"))
                 page = Assets()
-                page.feed(request("/").decode())
+                html = request("/").decode()
+                page.feed(html)
+                self.assertIn('href="/guide.html"', html)
+                self.assertIn("第一次打开", request("/guide.html").decode())
+                self.assertTrue(request("/guide.css"))
                 self.assertTrue(page.paths)
                 for path in page.paths:
                     self.assertTrue(path.startswith("/") and not path.startswith("//"))

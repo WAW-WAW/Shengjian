@@ -421,7 +421,7 @@ audio[controls] { height: 36px; max-width: 100%; border-radius: 8px; }
   .rail-foot button { min-height: 35px; padding: 6px; gap: 6px; }
   .rail-foot button span { font-size: 12px; }
   .rail-foot .ui-icon, .rail-nav .ui-icon { width: 15px; height: 15px; }
-  .rail-nav { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 3px; }
+  .rail-nav { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 3px; }
   .rail-nav a { min-height: 37px; padding: 4px 2px; gap: 5px; font-size: 12px; }
   .studio-heading { min-height: 112px; }
   .studio-heading h1 { font-size: 33px; }

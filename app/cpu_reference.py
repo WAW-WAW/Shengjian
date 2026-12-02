@@ -116,7 +116,7 @@ class ReferenceTranscriber:
 
     def transcribe(self, path):
         import wave
-        from m5_local import MAX_REFERENCE_BYTES, decode_reference
+        from audio_reference import MAX_REFERENCE_BYTES, decode_reference
 
         try:
             with Path(path).open("rb") as source:

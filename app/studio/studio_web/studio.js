@@ -719,7 +719,7 @@ function generationBlock(text=draftText(), voice=chosen) {
   if (transcriptEdit || transcriptWorking) return "请先保存或关闭参考转写编辑。";
   if (managingData || savingVoice || deletingVoice) return "正在整理本地资料，请稍候。";
   if (!connected) return "本地服务未连接，连接恢复后即可合成。";
-  if (state?.engine==="unconfigured") return "请按 README 准备模型，再打开工作台即可合成。";
+  if (state?.engine==="unconfigured") return "请重新打开声间启动器，自动检查模型和显卡。";
   if (engineAction || modelUnloading()) return "请等模型状态切换完成。";
   if (attempt && pendingStages.has(attempt.stage) && !attempt.stopped) {
     return attempt.stage === "waiting" ? "下一条会在后台空闲后提交，可取消等待。" : "当前正在合成，可先停止试听。";
@@ -778,8 +778,7 @@ function updateButtons() {
   if (labelNode.nodeValue!==" " + label) labelNode.nodeValue=" " + label;
   setText("generateHint", reason || (waiting ? "当前任务继续保存。下一条会在模型空闲后自动提交。" :
     e === "cold" || e === "error" ? (state?.engine_name==="Windows 原生 GPU"
-      ? "直接合成即可。已准备过的声音会复用本机缓存。" : state?.engine_name==="本机 CPU"
-      ? "直接合成即可。首次使用新参考音时会先在本机识别录音。" : "合成会先加载模型，首次加载可能需要数分钟。") :
+      ? "直接合成即可。已准备过的声音会复用本机缓存。" : "合成会先加载模型，首次加载可能需要数分钟。") :
     e === "loading" ? "可以提交文本，模型就绪后开始合成。" : ""));
   updateStop();
 }
@@ -810,19 +809,17 @@ function updateEngine() {
   $("idleOption").hidden = !ownsModel;
   if (ownsModel && !idlePreferencePending) $("idleMinutes").value = String(state.idle_minutes);
   $("idleMinutes").disabled = idlePreferencePending || !ownsModel;
-  const cpu=state.engine_name==="本机 CPU";
-  setText("idleHint", state.idle_minutes===0 ? (cpu ? "模型会保留在内存。退出启动窗口或手动卸载即可释放。" :
-    "关闭所有页面后仍会占用显存。退出启动窗口或手动卸载即可释放。") :
+  setText("idleHint", state.idle_minutes===0 ? "关闭所有页面后仍会占用显存。退出启动窗口或手动卸载即可释放。" :
     "所有页面关闭或转入后台后计时。生成和播放期间会保留模型。");
   const nativeGpu=state.engine_name==="Windows 原生 GPU";
   $("checkContentOption").hidden=!nativeGpu;
-  const modelName=cpu ? "M5-TTS-50M · CPU" : nativeGpu ? "CosyVoice3 · Windows GPU" : state.engine_name==="本机 GPU" ? "CosyVoice3 · WSL GPU" : "";
+  const modelName=nativeGpu ? "CosyVoice3 · Windows GPU · 两步" : "";
   const phaseLabel=unloading ? "正在释放模型" : (engineNames[state.engine] || "状态未知");
   engineLabel([modelName,phaseLabel].filter(Boolean).join(" · "),state.engine);
   const startup = Number.isFinite(state.startup_ms) ? "此次加载 " + seconds(state.startup_ms / 1000) : "";
   const firstRun = state.first_synthesis_done ? "本次会话已完成首次合成" :
     state.engine === "busy" ? "正在进行本次会话的首次合成" : "可开始合成，首条可能较慢";
-  setText("engineDetail", cpu || nativeGpu ? [state.message,startup].filter(Boolean).join(" · ") :
+  setText("engineDetail", nativeGpu ? [state.message,startup].filter(Boolean).join(" · ") :
     state.engine === "unconfigured" ? state.message : state.engine === "error" ? (state.message || "请重新预热或重试合成") :
     state.engine === "cold" ? "可提前加载，也可以直接合成" :
     state.engine === "loading" ? (state.message || "正在本机加载模型") :

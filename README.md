@@ -1,68 +1,32 @@
 # 声间 · Shengjian
 
-Windows 上的本地中文声音工作室。导入一段有权使用的参考录音，写下想让它说的话，试听生成结果，再保存成 WAV。长稿可以先看分段与数字读法，有一句读得不对，可以只重读那一段。
+声间是 Windows 本地中文声音工作室。导入一段有权使用的录音，写下想说的话，就能试听、保存 WAV。长稿可以先查看分段与数字读法，读错的一段可以单独重读。
 
-| 引擎 | 适用场景 |
-| --- | --- |
-| Windows 原生 GPU · Fun-CosyVoice3-0.5B | 使用支持 BF16 的 NVIDIA 显卡。单请求自回归生成、两步 Flow 与 HiFT 在 Windows 上运行，边生成边播放。可复用已保存的参考特征。 |
-| Windows CPU · M5-TTS-50M-ONNX | 使用 ONNX Runtime 的 CPU 后端，可在没有独显的 Windows 电脑上尝试。生成能否跟上原速播放取决于 CPU 和文本。 |
+## 安装并启动
+
+**[下载 Windows 一键启动器 Shengjian.exe](https://github.com/WAW-WAW/Shengjian/releases/download/v1.0.0-preview.2/Shengjian.exe)**
+
+1. 把文件放到准备存放模型的位置，例如空间充足的数据盘文件夹。全新安装的固定下载清单约 7.2 GB。建议预留 20 GB，以容纳运行库、下载缓存、原始模型和转换后的权重。
+2. 双击。声间先检测 NVIDIA 显卡、驱动与可用显存，然后自动准备专用 Python、GPU 运行库、FFmpeg、参考转写组件和模型。窗口显示各阶段进度。首次需要联网，大文件校验完成后进入本地模型转换。
+3. 工作台在默认浏览器中打开，桌面会尝试创建「声间工作台」快捷方式。保存参考声音，输入普通话文本，点击「生成我的声音」。以后双击桌面快捷方式即可，已准备好的依赖和模型可离线复用。在同一会话连续生成会复用已加载的引擎。
+
+工作台导航里有「使用说明」。也可以离线打开安装目录里的「使用说明.html」，或单独下载一份。[中文使用说明书](https://github.com/WAW-WAW/Shengjian/releases/download/v1.0.0-preview.2/Shengjian-Guide.html)
+
+合成使用 **Fun-CosyVoice3-0.5B-2512，Windows 原生 GPU，两步 Flow + HiFT**。要求 64 位 Windows 10/11、支持原生 BF16 的 NVIDIA 显卡（计算能力 8.0 或以上）及支持 CUDA 13 的驱动。用户无需另装 Python、CUDA Toolkit、WSL 或手动选模型。缺少兼容显卡、驱动不合适或可用显存不足时会显示原因并停止，声音生成只会在 GPU 上执行。参考转写等辅助工作会用到 CPU。
+
+首次下载中断可重新双击，大文件在上游支持时按已完成的分块续传。缺少 Microsoft Visual C++ 运行库的系统会提示安装经过签名验证的微软组件。启动器未使用商业代码签名，可在发布页对照 SHA-256。关闭启动窗口会结束工作台服务，下一次使用时模型需要重新载入显存。[发布文件与校验值](https://github.com/WAW-WAW/Shengjian/releases/tag/v1.0.0-preview.2)
+
+## 使用和数据
+
+- 建议先用 3–10 秒清楚、连续的单人普通话录音。可直接导入 WAV，其他可用格式会随本地 FFmpeg 编解码能力显示。参考转写可以留空或自行校对。
+- 最长可提交 1000 个计数字符、128 段。长稿仍可能出现漏读、读错和段间接缝。伴奏、多人重叠、耳语或远场录音可能影响音色。工作台支持取消、重试、试听、单段重读和导出。
+- 程序、模型和下载缓存默认在启动器旁的 `Shengjian-GPU`。新声音库位于其中的 `Data`。用过上一公开预览版且已建立声音库的用户会沿用 `%LOCALAPPDATA%\Shengjian-Open\Studio`。工作台的「本地数据」显示实际位置，可在确认后删除录音、历史和缓存。用户自行另存的文件由用户管理。
+- 浏览器访问本机 `127.0.0.1:17880`。录音、特征和生成结果留在本机。使用自己的声音或已获授权的录音，分享时请说明音频由 AI 合成。
 
 ## 从源码运行
 
-面向 Windows 64 位、Python 3.12。下面是 PowerShell 命令。打开工作台只需 Python 标准库。第一次合成之前，需要安装所选引擎的运行库、模型与转写组件。模型准备程序会联网向上游下载并校验 SHA-256。准备好后，日常合成在本机进行。
+Windows 用户也可以解压源码并双击 `Start Shengjian.cmd`，使用相同的显卡检测、安装和启动流程。维护者可在 Windows 的 Git 工作树中运行 `python tools/build_windows.py --revision HEAD`，从指定提交重新构建单文件启动器。模型地址、字节数与 SHA-256 记录在[模型清单](tools/model-sources.json)中。
 
-```powershell
-git clone https://github.com/WAW-WAW/Shengjian.git
-cd Shengjian
-py -3.12 -m venv .venv
-.\.venv\Scripts\python -m pip install --upgrade pip
-```
+启动器支持 `--check-gpu`（仅检测显卡）、`--prepare-only`（仅完成安装）、`--home`（安装与模型目录）、`--data-dir`（声音库目录）。从源码检查轻量回归可运行 `python -B -m unittest discover -s tests -v`。
 
-**使用 NVIDIA GPU**。以下是原生 GPU 路径使用的 CUDA 13.0 PyTorch 构建，显卡驱动需与之兼容。
-
-```powershell
-.\.venv\Scripts\python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu130
-.\.venv\Scripts\python -m pip install -r requirements.txt onnxruntime-gpu==1.26.0
-.\.venv\Scripts\python tools/prepare_models.py --engine gpu
-.\.venv\Scripts\python app/launcher.py --engine gpu
-```
-
-**使用 CPU**。为这个配置使用单独的虚拟环境，以免两个 ONNX Runtime 发行包覆盖彼此。
-
-```powershell
-py -3.12 -m venv .venv-cpu
-.\.venv-cpu\Scripts\python -m pip install --upgrade pip
-.\.venv-cpu\Scripts\python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
-.\.venv-cpu\Scripts\python -m pip install -r requirements.txt onnxruntime==1.26.0
-.\.venv-cpu\Scripts\python tools/prepare_models.py --engine cpu
-.\.venv-cpu\Scripts\python app/launcher.py --engine cpu
-```
-
-默认工作台地址是 `http://127.0.0.1:17880/`。有模型时，点击合成会启动所选引擎。模型在同一会话内可反复使用，页面可设置空闲卸载。关闭启动窗口会结束工作台和模型进程。
-
-模型保存在项目的 `models/`。GPU 安装会保留上游检查点，并在本机转换出推理用权重，准备时请预留约 10 GB 磁盘空间，Python、PyTorch 和驱动还需额外空间。两个引擎共用 Whisper 文件。可给模型准备程序和启动器传入相同的 `--models` 路径来更换模型盘。已有完整镜像时可用 `--offline-source`，目录结构及每个文件的预期摘要见 [模型清单](tools/model-sources.json)。
-
-## 生成第一句
-
-1. 在「我的声音」选择「导入音频」。建议从 3–10 秒安静、单人、连续说话的片段开始。参考转写可以留空，也可自行校对。
-2. 确认自己拥有相应授权，保存声音。在编辑区输入普通话文本，可展开「查看分段与读法」。
-3. 点击「生成我的声音」。可以取消任务、试听成品、保存 WAV，或在生成记录里重读某一段。多段稿的时间轴与重新生成记录均保存在本地。
-
-基础输入输出为 WAV。自行安装 FFmpeg 并将 `ffmpeg.exe` 加入 PATH 后重开工作台，页面会显示额外的输入和导出格式。可用编码器取决于安装的 FFmpeg 构建。
-
-## 声音、文件与使用边界
-
-- 声音库默认在 `%LOCALAPPDATA%\Shengjian-Open\Studio`，可用 `--data-dir` 指定新目录。参考录音以副本保存在库中，生成记录和 WAV 也在本机。更换引擎前请先关闭正在使用同一声音库的工作台。
-- 「本地数据」可查看位置和占用，并在确认后清理缓存或声音资料。浏览器草稿按浏览器和工作台地址分别保存。自己另存的文件、其他浏览器和系统备份需分别管理。异常退出可能留下系统临时目录中的 `shengjian-worker-*` 文件夹。
-- 当前单次提交上限为 1000 个计数字符、最多 128 段。模型分段生成，同一份长稿仍可能有漏读、误读或接缝。强伴奏、多人同时说话、耳语和远场录音也可能使声音偏离目标。自动文字核对可帮助定位值得重听的段落。
-- 请使用自己的声音或已经获得授权的录音。分享生成音频时请标明 AI 合成，尊重说话人的身份与意愿。不要用于冒充、欺诈或未经授权的声音复制。
-
-## 这次发布验证了什么
-
-在 Windows 上从本仓库的源码和上游模型运行了两个真实引擎。以临时生成的中文系统语音作为唯一参考，用浏览器完成了导入、分段、合成和 WAV 导出。GPU 两段、CPU 单段的两次回归中，浏览器收到的 PCM 与对应 WAV 的音频数据逐字节一致，页面未发出外部网络请求。该检查涵盖这两条样例的交付完整性。自然录音的音色相似度、噪声环境和不同电脑上的延迟需要分别实测。
-
-本次发布为源码开发者预览。依赖及模型准备步骤见上文，完整的空白 Windows 安装器验收仍待进行。欢迎提交带有复现条件的问题，请避免上传个人录音、声纹缓存或整份声音库。
-
-空声音库、前端资源及分段预览的回归可以直接运行 `python -B -m unittest discover -s tests -v`。
-
-声间原创部分采用 Apache-2.0。[许可证](LICENSE) · [第三方来源](THIRD_PARTY.md) · [开源声明](OPEN_SOURCE.md)
+声间原创代码采用 Apache-2.0。[许可证](LICENSE) · [第三方来源](THIRD_PARTY.md) · [开源声明](OPEN_SOURCE.md)

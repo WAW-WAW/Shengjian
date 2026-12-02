@@ -6,6 +6,9 @@ models/
 user-data/
 workspace/
 outputs/
+Shengjian-GPU/
+.launcher/
+dist/
 logs/
 *.wav
 *.mp3

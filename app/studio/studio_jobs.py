@@ -436,7 +436,7 @@ class Studio:
             return dict(voice)
 
     def preview_transcript(self, vid, data):
-        from cpu_engine import WorkerSpeechError
+        from gpu_engine import WorkerSpeechError
 
         with self.lock:
             if not getattr(self.engine, "can_preview_transcript", False):
@@ -823,7 +823,7 @@ class Studio:
             parts = None
             takes = None
             native_paragraph = is_paragraph and getattr(self.engine,"native_gpu",False)
-            indexed = is_paragraph and (native_paragraph or getattr(self.engine,"engine_name",None) == "本机 CPU")
+            indexed = is_paragraph and native_paragraph
             verify = payload.get("verify_content",False)
             if type(verify) is not bool or verify and not getattr(self.engine,"native_gpu",False):
                 raise ValueError("逐段核对适用于 Windows 原生 GPU 的多段朗读。")
@@ -1070,8 +1070,8 @@ class Studio:
                 else:
                     if capture is not None:
                         capture.failure(exc)
-                    if getattr(self.engine,"engine_name",None) == "本机 CPU" or getattr(self.engine,"native_gpu",False):
-                        from cpu_engine import WorkerSpeechError
+                    if getattr(self.engine,"native_gpu",False):
+                        from gpu_engine import WorkerSpeechError
                         if isinstance(exc,WorkerSpeechError):
                             failure_message = str(exc)
                         elif isinstance(exc, (ConnectionError, TimeoutError)):
