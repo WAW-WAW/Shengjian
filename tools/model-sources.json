@@ -1,0 +1,104 @@
+{
+  "common": {
+    "whisper/small.pt": {
+      "sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+      "url": "https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794/small.pt"
+    },
+    "whisper/tokenizer.json": {
+      "sha256": "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566",
+      "url": "https://huggingface.co/openai/whisper-small/resolve/973afd24965f72e36ca33b3055d56a652f456b4d/tokenizer.json"
+    }
+  },
+  "cpu": {
+    "m5/infer_onnx.py": {
+      "sha256": "aa29043b8ecc34ddcb1501966a9394f08d8180583e8ed620f6b20777e73fe523",
+      "url": "https://raw.githubusercontent.com/ASLP-lab/M5-TTS/7b82cece14214243c444ae857260b60f41c169b7/infer_onnx.py"
+    },
+    "m5/model/audio_embeddings.npy": {
+      "sha256": "5c0e175c1feae525d66931dd81d727cb4f244f70121504c5d014f250afc51551",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/audio_embeddings.npy"
+    },
+    "m5/model/backbone.onnx": {
+      "sha256": "103fc4f5ff86cd19d11d1e45126cf001996824e6db40ca3577c9e8c9a330b7df",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/backbone.onnx"
+    },
+    "m5/model/checksums.json": {
+      "sha256": "7043f7557e368747f075fae5b4ff9a178f889fbad64c7845e2ec7c6c3234ceb1",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/checksums.json"
+    },
+    "m5/model/codec_cached.json": {
+      "sha256": "2098e7439145aec44b6ae334610c8e97ccc29521f153944eebcb84e4cb59ca2a",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/codec_cached.json"
+    },
+    "m5/model/codec_decoder.onnx": {
+      "sha256": "595f29ce3d212462c455109a6c6b8f7e5fcd88bbdd6950d2d25705104a485861",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/codec_decoder.onnx"
+    },
+    "m5/model/codec_decoder_cached.onnx": {
+      "sha256": "8de33020e2add01361c05bf6ab6b9a0a2a11ba5a924deaa933e27b844e0a845d",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/codec_decoder_cached.onnx"
+    },
+    "m5/model/codec_encoder.onnx": {
+      "sha256": "ae0364957dd52df283e88baea8ea09d1f1f34b579cd53d2806b38290ebc03b57",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/codec_encoder.onnx"
+    },
+    "m5/model/codec_identity.json": {
+      "sha256": "295c4e2fe834b73c8a6523dde1bf316b2c8fb5784773f9e423a85e427c861d68",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/codec_identity.json"
+    },
+    "m5/model/depth_frame.onnx": {
+      "sha256": "44e8be816445e4574007628cfbf5af6c088f5f5c0b37218d112c6b333d739b82",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/depth_frame.onnx"
+    },
+    "m5/model/manifest.json": {
+      "sha256": "17818a7d9e695c3953cdb5b05302df103981c94815b937a4db5c553067901dcd",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/manifest.json"
+    },
+    "m5/model/text_embeddings.npy": {
+      "sha256": "39c3849c8bbad6c94bb8e33784453d0af069335ac85da353419d7b41144afdb5",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/text_embeddings.npy"
+    },
+    "m5/model/tokenizer.json": {
+      "sha256": "c8e344fb99b05f0a3f8a126a137d6a21a4af73470548c1a4031c89935e67713d",
+      "url": "https://huggingface.co/ASLP-lab/M5-TTS-50M-ONNX/resolve/6a009494173b36257c1dc8611625956de08b27f3/tokenizer.json"
+    }
+  },
+  "gpu": {
+    "cosy/CosyVoice-BlankEN/config.json": {
+      "sha256": "168aa1bd401abc3bc262ba15ba4e499627a8b4e006e9d050b47c22de20660185",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/CosyVoice-BlankEN/config.json"
+    },
+    "cosy/CosyVoice-BlankEN/merges.txt": {
+      "sha256": "ac8ff86a72bee70828fbc1119bc4398c6f3a9a6e490d7b0dbe917be025478bd0",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/CosyVoice-BlankEN/merges.txt"
+    },
+    "cosy/CosyVoice-BlankEN/vocab.json": {
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/CosyVoice-BlankEN/vocab.json"
+    },
+    "cosy/campplus.onnx": {
+      "sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/campplus.onnx"
+    },
+    "cosy/cosyvoice3.yaml": {
+      "sha256": "f5a6b2c6f05139d0f18861a1fe506f751e787026b77c05f7e8fef9f8a4405965",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/cosyvoice3.yaml"
+    },
+    "cosy/flow.pt": {
+      "sha256": "a6fab32a7825e5b0bc855ddd948f8db9370b0a786fbc249caa4595e95b608e4b",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/flow.pt"
+    },
+    "cosy/hift.pt": {
+      "sha256": "b279d7641eb97ae55b3b540cfba4f953c26492a2df758328a89a4d007ab87a65",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/hift.pt"
+    },
+    "cosy/llm.pt": {
+      "sha256": "69f43bd545131c30e98947fb360ea8b4dc9916d8e83dded7757c7ea4f5a24970",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/llm.pt"
+    },
+    "cosy/speech_tokenizer_v3.onnx": {
+      "sha256": "23236a74175dbdda47afc66dbadd5bcb41303c467a57c261cb8539ad9db9208d",
+      "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/speech_tokenizer_v3.onnx"
+    }
+  }
+}

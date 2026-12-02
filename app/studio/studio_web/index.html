@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="midnight" data-texture="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>声间 · 声音工作室</title>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio-motion.js" defer></script>
+  <script src="/studio-review.js" defer></script>
+  <script src="/studio.js" defer></script>
+</head>
+<body class="studio-shell">
+<a class="skip-link" href="#studio">跳到工作区</a>
+<aside class="top studio-rail" aria-label="声间工作室导航">
+  <div class="top-inner">
+    <a class="identity" href="#studio" aria-label="声间声音工作室首页">
+      <span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong>声间</strong><span class="wordmark" lang="en">SHENGJIAN</span>
+    </a>
+    <nav class="rail-nav" aria-label="工作室导航">
+      <a class="rail-link" href="#studio" aria-current="location"><svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg><span>工作室</span></a>
+      <a class="rail-link" href="#voiceLibrary"><svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.8" width="7" height="12" rx="3.5"/><path d="M5.6 11.7a6.4 6.4 0 0 0 12.8 0M12 18.4V21m-3 0h6"/></svg><span>我的声音</span></a>
+      <a class="rail-link" href="#history"><svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.8A8.7 8.7 0 1 1 4 15.7M3 6.7v4.5h4.5M12 7.5V12l3 2"/></svg><span>生成记录</span></a>
+      <a class="rail-link" href="#localData" id="dataLink"><svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5a2 2 0 0 1 2-2h4.7L12 8h6.9A2.1 2.1 0 0 1 21 10.1v7.4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3.4 10h17"/></svg><span>本地数据</span></a>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-link appearance-trigger" id="appearanceButton" type="button" aria-haspopup="dialog" aria-controls="appearanceDialog"><svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg><span>外观设置</span></button>
+      <span class="local"><i aria-hidden="true"></i>仅在本机运行</span>
+    </div>
+  </div>
+</aside>
+<main id="studio" class="studio-main" tabindex="-1" aria-labelledby="studioTitle">
+  <header class="mast studio-heading">
+    <div class="mast-copy">
+      <h1 id="studioTitle">声音工作室</h1>
+      <p>选择一段参考录音，写下想让它说的话。</p>
+    </div>
+    <div class="studio-atmosphere" aria-hidden="true"><canvas id="resonanceMotion"></canvas></div>
+  </header>
+  <section class="engine" aria-label="本地服务">
+    <div class="engine-readout"><span id="engineState" class="engine-status" role="status" aria-atomic="true"><i aria-hidden="true"></i>正在连接</span><small id="engineDetail">正在读取本地服务状态</small></div>
+    <div id="warmOnOpenOption" class="warm-option" hidden><label><input id="warmOnOpen" type="checkbox" aria-describedby="warmOnOpenHint">打开工作室时加载模型</label><small id="warmOnOpenHint">也可以直接点击合成，工作台会自动加载。</small></div>
+    <div id="packOption" class="warm-option" hidden><label><input id="acousticPack" type="checkbox" aria-describedby="packHint">使用声学启动加速包</label><small id="packHint"></small><button id="clearPack" class="link" type="button">清理声学包</button></div>
+    <div id="idleOption" class="idle-option" hidden>
+      <label for="idleMinutes">离开工作室后</label>
+      <select id="idleMinutes" aria-describedby="idleHint">
+        <option value="5">5 分钟后卸载模型</option>
+        <option value="15" selected>15 分钟后卸载模型</option>
+        <option value="30">30 分钟后卸载模型</option>
+        <option value="0">保持模型常驻</option>
+      </select>
+      <small id="idleHint">所有页面关闭或转入后台后计时。生成和播放期间会保留模型。</small>
+    </div>
+    <button id="engineButton" class="light" type="button" aria-describedby="engineDetail" disabled>预热模型</button>
+  </section>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <div class="workspace">
+    <section id="voiceLibrary" class="panel voice-panel" aria-labelledby="refHead" tabindex="-1">
+      <div class="panel-title"><h2 id="refHead">我的声音</h2><span id="voiceCount" class="count"></span></div>
+      <div class="seg" role="group" aria-label="声音来源"><button id="chooseTab" type="button" aria-controls="chooseBox" aria-pressed="true">声音列表</button><button id="importTab" type="button" aria-controls="importBox" aria-pressed="false">导入音频</button></div>
+      <div id="chooseBox">
+        <label class="sr-only" for="voiceSelect">选择要试听或使用的声音</label><select id="voiceSelect" disabled><option>正在读取声音…</option></select>
+        <div class="preview" id="refVisual"><canvas id="refWave" aria-hidden="true"></canvas><div class="preview-bar"><button id="refPlay" class="tiny-play" aria-label="播放参考音" disabled>▶</button><span id="refTime" aria-live="polite">参考录音</span><button id="refRetry" type="button" hidden>重试</button><span class="speed">1×</span></div></div>
+        <audio id="refAudio" preload="metadata"></audio>
+        <p id="referenceInfo" class="editor-hint" aria-live="polite"></p>
+        <div class="manage-voice" id="voiceActions" hidden><button id="renameVoice" type="button" class="link">改名</button><button id="replaceVoice" type="button" class="link">替换参考音</button><button id="deleteVoice" class="link danger-link" type="button" hidden>删除参考录音</button></div>
+        <form id="renameForm" class="rename-form" hidden><label for="renameInput">新的声音名称</label><input type="text" id="renameInput" required maxlength="200" autocomplete="off"><div class="action-row"><button id="renameSave" type="submit" class="light">保存名称</button><button id="renameCancel" type="button" class="link">取消</button></div></form>
+        <div class="field-label reference-caption"><span id="transcriptCaption">参考录音转写</span><span id="refPrepared" role="status" aria-atomic="true" hidden></span></div><div id="savedTranscript" class="transcript" aria-labelledby="transcriptCaption">—</div>
+        <button id="editTranscript" type="button" class="link" hidden>核对或修改转写</button>
+        <form id="transcriptForm" class="rename-form" hidden>
+          <label for="transcriptInput">录音中实际说的话</label>
+          <textarea id="transcriptInput" rows="3" maxlength="5000" placeholder="留空时，合成会使用自动转写。"></textarea>
+          <p id="transcriptStatus" class="editor-hint" role="status"></p>
+          <div class="action-row">
+            <button id="transcriptGuess" type="button" class="light">在本机识别</button>
+            <button id="transcriptSave" type="submit" class="light">保存转写</button>
+            <button id="transcriptCancel" type="button" class="link">取消</button>
+          </div>
+        </form>
+      </div>
+      <form id="importBox" hidden>
+        <p id="replaceHint" class="editor-hint" hidden></p>
+        <label class="upload" id="dropZone"><input type="file" id="voiceFile" accept=".wav" required><span class="upload-icon" aria-hidden="true">↑</span><strong id="fileName">选择或拖入音频</strong><small id="audioFormatsHint">WAV · 最大 20 MiB</small></label>
+        <audio id="sourceAudio" controls preload="metadata" aria-label="试听待导入的音频" hidden></audio>
+        <label id="clipReferenceOption" hidden><input id="clipReference" type="checkbox"> 只使用其中一段</label>
+        <div id="clipReferenceFields" class="clip-fields" hidden>
+          <label for="clipStart">开始位置（秒）</label><input id="clipStart" type="number" min="0" max="3600" step="0.01" value="0">
+          <label for="clipDuration">使用时长（秒）</label><input id="clipDuration" type="number" min="0.5" max="30" step="0.01" value="7.8">
+          <button type="button" id="clipHere" class="link" hidden>从当前播放位置开始</button>
+        </div>
+        <p class="editor-hint">建议选 3–10 秒同一个人清楚讲话的片段。长录音可先试听再选片段。</p>
+        <div id="nameField"><label for="voiceName">声音名称（选填）</label><input id="voiceName" type="text" maxlength="200" placeholder="默认使用文件名"></div>
+        <label for="importTranscript">录音里说了什么（选填）</label><textarea id="importTranscript" maxlength="5000" rows="3" placeholder="可以留空"></textarea>
+        <label for="referenceMode">参考处理</label>
+        <select id="referenceMode" aria-describedby="modeHint"><option value="auto">自动（推荐）</option><option value="raw">原始</option><option value="quality">高质量</option></select>
+        <p id="modeHint" class="editor-hint">保留原音，并提示可能影响克隆的录音情况。</p>
+        <label id="tailOption" hidden><input id="trimQuietEdges" type="checkbox"> 裁掉长纯静音尾部，保留轻声和自然停顿</label>
+        <label><input id="hasInterference" type="checkbox"> 我听到背景音乐或其他说话人</label>
+        <label><input id="importAuthorization" type="checkbox" required> 我确认这是我的声音，或我已获得将它用于声音克隆的授权。</label>
+        <div class="action-row">
+          <button id="checkVoice" class="light" type="submit" formnovalidate>检查选中的录音</button>
+          <button id="saveVoice" class="light" type="submit">保存本地音色</button>
+        </div>
+        <p id="referenceCheck" class="editor-hint" role="status"></p>
+      </form>
+    </section>
+    <div class="work-column">
+      <section class="panel editor" aria-labelledby="textHead">
+        <div class="panel-title"><h2 id="textHead"><label for="speechText">朗读文本</label></h2><span id="textCount" class="count">—</span></div>
+        <textarea id="speechText" rows="4" placeholder="想让这个声音说什么？" spellcheck="false" aria-describedby="lengthHint draftHint"></textarea>
+        <p id="lengthHint" class="draft-hint">支持多句普通话。长稿会自动分段朗读，合成一份 WAV。</p>
+        <p id="draftHint" class="draft-hint">草稿保存在本机浏览器。</p>
+        <p id="textPreviewStatus" class="editor-hint" role="status"></p>
+        <details id="textPreview" class="segment-details" hidden><summary>查看分段与读法</summary><ol id="textPreviewList"></ol></details>
+        <label id="checkContentOption" class="editor-hint" hidden><input type="checkbox" id="checkContent"> 多段时逐段核对文字（较慢）</label>
+        <label id="legacyAuthorization" hidden><input id="authorizeSavedVoice" type="checkbox"> 我确认有权使用这份已保存的录音合成声音。</label>
+        <div class="editor-foot">
+          <div class="editor-assist"><button id="exampleText" type="button" class="link">填入示例文本</button><small class="editor-shortcut">Ctrl/⌘ + Enter</small></div>
+          <button id="generate" class="primary" type="button" aria-describedby="generateHint" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><span aria-hidden="true">▶</span> 开始合成</button>
+        </div>
+        <p id="generateHint" class="editor-hint" aria-live="polite" aria-atomic="true">正在连接本地服务。</p>
+      </section>
+      <section class="monitor" aria-labelledby="resultHead">
+        <div class="panel-title"><h2 id="resultHead">试听成品</h2><span class="monitor-state" id="jobStatus" role="status"><i aria-hidden="true"></i>等待生成</span></div>
+        <ol id="jobProgress" class="job-progress" aria-label="生成进度" hidden><li>准备声音</li><li>生成音频</li><li>保存成品</li></ol>
+        <div class="scope"><canvas id="outWave" role="img" aria-label="生成声音的波形"></canvas></div>
+        <div class="monitor-foot"><span id="playStatus" role="status" aria-atomic="true">生成后将以原速播放</span><button class="stop" id="stopAudio" type="button" title="立即停止试听，合成在后台继续保存" disabled><span aria-hidden="true">■</span> 停止试听</button></div>
+        <small id="audibleTiming" class="editor-hint" title="按浏览器实际排入播放的音频估算"></small>
+        <button class="stop" id="cancelJob" type="button" hidden>取消合成</button>
+        <p id="resultError" class="result-error" role="alert" aria-atomic="true" hidden></p>
+        <div id="finished" class="finished" hidden>
+          <p id="resultCaption" class="result-caption">已保存成品</p>
+          <p class="editor-hint">分享导出的 WAV 时，请注明「AI 合成语音」。</p>
+          <audio id="resultAudio" aria-label="原速回放成品" aria-describedby="resultCaption" controls controlslist="noplaybackrate" preload="metadata"></audio>
+          <div id="resultSegments"></div>
+          <div class="finished-actions"><button id="replayAudio" class="stop" type="button" aria-controls="resultAudio">从头播放</button><label for="exportFormat">格式</label><select id="exportFormat"><option value="wav">WAV</option></select><a id="download" class="download" download>保存 WAV ↓</a><button id="deleteResult" class="stop" type="button">删除这条成品</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="measurements" aria-label="最近一次合成的延迟" hidden>
+    <div><span>服务首 PCM</span><strong id="mFirst">—</strong><small>从模型请求到首个采样</small></div>
+    <div><span>原速起声估计</span><strong id="mOnset">—</strong><small>1× 播放，到连续两窗达到 −45 dBFS</small></div>
+    <div><span>浏览器首包</span><strong id="mBrowser">—</strong><small>从点击合成到本页收到首个完整采样</small></div>
+    <div><span>完整生成</span><strong id="mEof">—</strong><small>从模型请求到音频传输结束</small></div>
+  </section>
+  <section id="history" class="lower history-panel" aria-labelledby="historyHead" tabindex="-1"><div class="section-line"><h2 id="historyHead">生成记录</h2><button id="clearHistory" class="link danger-link" type="button" disabled>清空生成记录</button></div><div id="jobs" class="history"><p class="empty">生成完成后，你可以在这里回放、定位和保存 WAV。</p></div></section>
+  <details id="listening" class="lower listening-panel" hidden>
+    <summary id="listenHead">试听对照样例</summary>
+    <div class="data-body">
+    <div id="abWaitControl" class="wait-control" hidden>
+      <label><input id="abWait" type="checkbox" aria-describedby="abWaitHint">重现实测等待</label>
+      <small id="abWaitHint">按原来生成这段声音时的等待时间开始播放。切换后请从头点播。</small>
+    </div>
+    <div id="examples" class="examples"><p class="empty">正在读取本地样例…</p></div>
+    </div>
+  </details>
+  <details class="lower data-panel" id="localData"><summary>我的本地数据</summary>
+    <div class="data-body"><div class="section-line"><h3>存储空间</h3><button id="storageRefresh" class="link" type="button">刷新占用</button></div>
+    <p id="storageStatus" class="editor-hint" role="status">展开后读取本机存储详情。</p><div id="diskUsage" class="disk-usage"></div>
+    <dl id="storageLocations" class="location-list"></dl>
+    <div class="action-row"><button id="clearCache" class="light" type="button" disabled>清理可再生缓存</button><button id="eraseData" class="light danger-action" type="button" disabled>删除全部个人数据</button></div>
+    <p class="editor-hint">卸载工作室会保留本地资料和模型。仅使用自己的声音或已获得授权的声音。禁止冒充、欺诈和未经授权的声音复制。</p></div></details>
+</main>
+<dialog id="confirmDialog" class="studio-dialog confirm-dialog" aria-labelledby="confirmTitle" aria-describedby="confirmSummary"><form method="dialog"><div class="dialog-head"><h2 id="confirmTitle"></h2></div><p id="confirmSummary"></p><div class="action-row dialog-actions"><button id="confirmCancel" type="submit" class="light" value="cancel" autofocus>返回</button><button id="confirmAccept" type="submit" class="light danger-action" value="confirm">确认</button></div></form></dialog>
+<dialog id="appearanceDialog" class="studio-dialog appearance-dialog" aria-labelledby="appearanceTitle">
+  <div class="dialog-head"><h2 id="appearanceTitle">外观设置</h2></div>
+  <fieldset class="appearance-themes">
+    <legend>工作室主题</legend>
+    <div class="theme-options">
+      <label class="theme-choice"><input type="radio" name="appearanceTheme" value="midnight" checked><span class="theme-swatch" data-swatch="midnight" aria-hidden="true"></span><span>曜石深色</span></label>
+      <label class="theme-choice"><input type="radio" name="appearanceTheme" value="pearl"><span class="theme-swatch" data-swatch="pearl" aria-hidden="true"></span><span>云石浅色</span></label>
+      <label class="theme-choice"><input type="radio" name="appearanceTheme" value="system"><span class="theme-swatch" data-swatch="system" aria-hidden="true"></span><span>跟随系统</span></label>
+    </div>
+  </fieldset>
+  <label class="setting-row" for="appearanceTexture"><span>大理石纹理</span><input type="checkbox" id="appearanceTexture" checked></label>
+  <label class="setting-row" for="appearanceMotion"><span>声音流动效果</span><input type="checkbox" id="appearanceMotion" aria-describedby="appearanceMotionHint" checked></label>
+  <p id="appearanceMotionHint" class="editor-hint">在进入工作室和播放声音时显示动效。</p>
+  <div class="dialog-actions"><span id="appearanceStatus" class="editor-hint" role="status" aria-atomic="true"></span><button id="appearanceClose" class="primary" type="button">完成</button></div>
+</dialog>
+<footer class="studio-footer"><div><strong>声间</strong><span>本地声音工作室</span></div><span>Windows 预览版 · 1.0</span></footer>
+</body>
+</html>
